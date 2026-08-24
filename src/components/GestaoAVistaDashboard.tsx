@@ -319,9 +319,9 @@ export const GestaoAVistaDashboard: React.FC<GestaoAVistaProps> = ({ onOpenTvMod
   // Dados para gráficos
   const dadosGraficoTorneiros = useMemo(() => {
     return tabelaPorTorneiro.map(t => ({
-      name: t.nome.split(' ')[0],
-      valor: t.valor,
-      pecas: t.pecas,
+      name: (t.nome || '').split(' ')[0] || 'Operador',
+      valor: t.valor || 0,
+      pecas: t.pecas || 0,
     }));
   }, [tabelaPorTorneiro]);
 
@@ -1001,7 +1001,7 @@ export const GestaoAVistaDashboard: React.FC<GestaoAVistaProps> = ({ onOpenTvMod
                       cx="50%"
                       cy="50%"
                       outerRadius={80}
-                      label={({ name, percent }) => `${name.substring(0, 10)} (${(percent * 100).toFixed(0)}%)`}
+                      label={({ name, percent }) => `${(name || '').substring(0, 10)} (${((percent || 0) * 100).toFixed(0)}%)`}
                       labelLine={false}
                     >
                       {dadosGraficoRefugos.map((entry, index) => (

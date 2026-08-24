@@ -1014,7 +1014,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: tor ? 'usr-' + tor.id : 'usr-torneiro',
         user_id: tor ? 'auth-' + tor.id : 'auth-torneiro',
         nome: tor ? tor.nome : 'Torneiro',
-        email: tor ? `${tor.matricula.toLowerCase()}@usinagem.com.br` : 'torneiro@usinagem.com.br',
+        email: tor ? `${(tor.matricula || 'torneiro').toLowerCase()}@usinagem.com.br` : 'torneiro@usinagem.com.br',
         perfil: 'TORNEIRO',
         ativo: true,
         created_at: new Date().toISOString(),

@@ -215,7 +215,7 @@ export const TorneiroView: React.FC = () => {
         
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-emerald-500/20 text-xl">
-            {torneiroAtivo?.nome.charAt(0) || 'T'}
+            {(torneiroAtivo?.nome || 'T').charAt(0)}
           </div>
           <div>
             <div className="flex items-center gap-2">
