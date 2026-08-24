@@ -20,6 +20,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { processarComandoUsinagemLocal } from '../lib/aiCopilotService';
 
 interface Message {
   id: string;
@@ -218,20 +219,29 @@ export const AdminAiCopilot: React.FC = () => {
         metas,
       };
 
-      const res = await fetch('/api/ai/copilot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: texto,
-          context: contextData,
-        }),
-      });
+      let data: any = null;
 
-      if (!res.ok) {
-        throw new Error('Falha na resposta do servidor');
+      try {
+        const res = await fetch('/api/ai/copilot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: texto,
+            context: contextData,
+          }),
+        });
+
+        if (res.ok) {
+          data = await res.json();
+        }
+      } catch (fetchErr) {
+        console.warn('API server indisponível (modo estático/Netlify). Utilizando motor inteligente local.');
       }
 
-      const data = await res.json();
+      // Se a API não respondeu ou está em ambiente estático (Netlify), processa no motor local
+      if (!data || !data.resposta) {
+        data = processarComandoUsinagemLocal(texto, contextData);
+      }
 
       // Executar ações retornadas pela IA
       let acoesExecutadas: string[] = [];
@@ -250,14 +260,21 @@ export const AdminAiCopilot: React.FC = () => {
 
       setMessages(prev => [...prev, aiMsg]);
     } catch (error) {
-      console.error('Erro ao comunicar com Copilot:', error);
-      const errorMsg: Message = {
-        id: `err-${Date.now()}`,
+      console.error('Erro ao processar:', error);
+      // Fallback final garantido
+      const contextData = { companySettings, maquinas, torneiros, pecas, clientes, ordensProducao, metas };
+      const localData = processarComandoUsinagemLocal(texto, contextData);
+      const acoesExecutadas = await executarAcoes(localData.acoes);
+
+      const fallbackMsg: Message = {
+        id: `ai-fb-${Date.now()}`,
         sender: 'ai',
-        texto: '⚠️ Houve uma instabilidade na conexão com o assistente, mas o aplicativo continua operando normalmente. Tente novamente em instantes.',
+        texto: localData.resposta,
         timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        acoesExecutadas: acoesExecutadas.length > 0 ? acoesExecutadas : undefined,
+        sugestoes: localData.sugestoes,
       };
-      setMessages(prev => [...prev, errorMsg]);
+      setMessages(prev => [...prev, fallbackMsg]);
     } finally {
       setLoading(false);
     }
