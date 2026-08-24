@@ -42,11 +42,10 @@ export const AdminAiCopilot: React.FC = () => {
     clientes,
     ordensProducao,
     metas,
-    criarMaquina,
-    criarTorneiro,
-    criarPeca,
-    editarPeca,
-    criarCliente,
+    salvarMaquina,
+    salvarTorneiro,
+    salvarPeca,
+    salvarCliente,
     criarOrdemProducao,
     atualizarConfiguracoesEmpresa,
     salvarMetaDireta,
@@ -88,85 +87,106 @@ export const AdminAiCopilot: React.FC = () => {
       try {
         switch (acao.tipo) {
           case 'ADICIONAR_MAQUINA': {
-            const { codigo, modelo, tipo, status } = acao.dados;
-            await criarMaquina({
-              codigo: codigo || `CNC-0${maquinas.length + 1}`,
-              modelo: modelo || 'Torno CNC Romi',
-              tipo: tipo || 'TORNO_CNC',
-              status: status || 'DISPONIVEL',
+            const { codigo, modelo, tipo } = acao.dados;
+            const codFinal = codigo || `CNC-0${maquinas.length + 1}`;
+            const modFinal = modelo || 'Torno CNC Romi GL240';
+            await salvarMaquina({
+              codigo: codFinal,
+              nome: modFinal,
+              tipo: tipo || 'Torno CNC',
+              ativo: true,
             });
-            logsExecucao.push(`Máquina "${modelo}" (${codigo}) cadastrada.`);
+            logsExecucao.push(`Máquina "${modFinal}" (${codFinal}) cadastrada com sucesso.`);
             break;
           }
 
           case 'ADICIONAR_TORNEIRO': {
             const { nome, matricula, turno, telefone } = acao.dados;
-            await criarTorneiro({
-              nome: nome || 'Novo Torneiro',
-              matricula: matricula || `OP-00${torneiros.length + 1}`,
+            const nomeFinal = nome || 'Novo Torneiro';
+            const matFinal = matricula || `OP-00${torneiros.length + 1}`;
+            await salvarTorneiro({
+              nome: nomeFinal,
+              matricula: matFinal,
               turno: turno || '1º Turno (06:00 às 15:48)',
               telefone: telefone || '',
               ativo: true,
             });
-            logsExecucao.push(`Torneiro "${nome}" cadastrado com sucesso.`);
+            logsExecucao.push(`Torneiro "${nomeFinal}" (Matrícula: ${matFinal}) cadastrado com sucesso.`);
             break;
           }
 
           case 'ADICIONAR_PECA': {
-            const { codigo, descricao, tempoPadraoMinutos, precoUnitario, material, clienteId } = acao.dados;
-            await criarPeca({
-              codigo: codigo || `PC-00${pecas.length + 1}`,
-              descricao: descricao || 'Peça Usinada',
-              tempo_padrao_minutos: Number(tempoPadraoMinutos) || 10,
-              preco_unitario: Number(precoUnitario) || 50.0,
-              material: material || 'Aço SAE 1045',
-              cliente_id: clienteId || clientes[0]?.id || undefined,
+            const { codigo, descricao, tempoPadraoMinutos, precoUnitario } = acao.dados;
+            const codFinal = codigo || `PC-00${pecas.length + 1}`;
+            const descFinal = descricao || 'Peça Usinada';
+            const valorFinal = Number(precoUnitario) || 50.0;
+            const tempoFinal = Number(tempoPadraoMinutos) || 10;
+            await salvarPeca({
+              codigo: codFinal,
+              nome: descFinal,
+              descricao: descFinal,
+              tempo_padrao_minutos: tempoFinal,
+              valor_por_peca: valorFinal,
+              ativo: true,
             });
-            logsExecucao.push(`Peça "${descricao}" (R$ ${Number(precoUnitario || 50).toFixed(2)}) cadastrada.`);
+            logsExecucao.push(`Peça "${descFinal}" (${codFinal}) a R$ ${valorFinal.toFixed(2)} cadastrada.`);
             break;
           }
 
           case 'ATUALIZAR_PRECO_PECA': {
             const { pecaId, codigo, novoPrecoUnitario } = acao.dados;
-            const pecaAlvo = pecas.find(p => p.id === pecaId || p.codigo === codigo);
+            const pecaAlvo = pecas.find(p => p.id === pecaId || p.codigo === codigo) || pecas[0];
             if (pecaAlvo) {
-              await editarPeca(pecaAlvo.id, {
-                preco_unitario: Number(novoPrecoUnitario),
-              });
-              logsExecucao.push(`Preço da peça "${pecaAlvo.descricao}" atualizado para R$ ${Number(novoPrecoUnitario).toFixed(2)}.`);
+              await salvarPeca(
+                {
+                  codigo: pecaAlvo.codigo,
+                  nome: pecaAlvo.nome,
+                  descricao: pecaAlvo.descricao,
+                  tempo_padrao_minutos: pecaAlvo.tempo_padrao_minutos,
+                  valor_por_peca: Number(novoPrecoUnitario) || pecaAlvo.valor_por_peca,
+                  ativo: pecaAlvo.ativo,
+                },
+                pecaAlvo.id
+              );
+              logsExecucao.push(`Preço da peça "${pecaAlvo.descricao}" alterado para R$ ${Number(novoPrecoUnitario).toFixed(2)}.`);
             }
             break;
           }
 
           case 'ADICIONAR_CLIENTE': {
-            const { nome, cnpj, contato, email, telefone } = acao.dados;
-            await criarCliente({
-              nome: nome || 'Cliente Industrial',
+            const { nome, cnpj, contato } = acao.dados;
+            const nomeFinal = nome || 'Cliente Industrial';
+            await salvarCliente({
+              nome: nomeFinal,
               cnpj: cnpj || '',
               contato: contato || '',
-              email: email || '',
-              telefone: telefone || '',
+              ativo: true,
             });
-            logsExecucao.push(`Cliente "${nome}" cadastrado no sistema.`);
+            logsExecucao.push(`Cliente "${nomeFinal}" cadastrado no sistema.`);
             break;
           }
 
           case 'CRIAR_OP': {
-            const { numeroOp, pecaId, quantidade, dataEntrega, prioridade, observacoes } = acao.dados;
-            const targetPecaId = pecaId || pecas[0]?.id;
-            if (targetPecaId) {
-              await criarOrdemProducao({
-                numero_op: numeroOp || `OP-2026-${Math.floor(100 + Math.random() * 900)}`,
-                peca_id: targetPecaId,
-                quantidade_total: Number(quantidade) || 50,
-                data_entrega: dataEntrega || new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
-                prioridade: prioridade || 'NORMAL',
-                observacoes: observacoes || 'Criada via Copilot IA',
-              });
-              logsExecucao.push(`Ordem de Produção "${numeroOp || 'Nova OP'}" despachada com sucesso.`);
-            } else {
-              logsExecucao.push('Aviso: Cadastre uma peça antes de gerar OPs.');
-            }
+            const { numeroOp, pecaId, quantidade, prioridade, observacoes } = acao.dados;
+            const pecaAlvo = pecas.find(p => p.id === pecaId) || pecas[0];
+            const qtd = Number(quantidade) || 50;
+            const valorUnit = pecaAlvo ? pecaAlvo.valor_por_peca : 35.0;
+            const tempoUnit = pecaAlvo ? pecaAlvo.tempo_padrao_minutos : 12;
+            const numOpFinal = numeroOp || `OP-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            await criarOrdemProducao({
+              numero_op: numOpFinal,
+              cliente_id: clientes[0]?.id || 'cli-padrao',
+              peca_id: pecaAlvo?.id || 'peca-padrao',
+              quantidade_planejada: qtd,
+              valor_por_peca: valorUnit,
+              tempo_padrao_minutos: tempoUnit,
+              prioridade: (prioridade as any) || 'NORMAL',
+              prazo: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+              status: 'EM_PRODUCAO',
+              observacoes: observacoes || 'Ordem gerada pelo Copilot IA',
+            });
+            logsExecucao.push(`Ordem de Produção "${numOpFinal}" com ${qtd} peças despachada.`);
             break;
           }
 
