@@ -1,0 +1,6 @@
+{
+  "name": "Gestão à Vista - Usinagem",
+  "description": "Sistema industrial de gestão à vista e apontamento de produção em tempo real para usinagem e tornearia com perfis Administrador, Líder e Torneiro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
