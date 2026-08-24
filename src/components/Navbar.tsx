@@ -198,7 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="flex items-center gap-2 bg-slate-800 hover:bg-slate-750 px-2.5 py-1.5 rounded-lg border border-slate-700 text-left transition-colors"
                 >
                   <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white uppercase">
-                    {currentUser.nome.charAt(0)}
+                    {(currentUser.nome || 'U').charAt(0)}
                   </div>
                   <div className="hidden sm:block text-left">
                     <p className="text-xs font-bold text-slate-100 leading-tight">

@@ -727,7 +727,7 @@ export const TVModeView: React.FC<TVModeProps> = ({ onClose }) => {
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center font-bold text-white text-xs">
-                      {tor.nome.charAt(0)}
+                      {(tor.nome || 'T').charAt(0)}
                     </div>
                     <div>
                       <strong className="text-white text-xs block">{tor.nome}</strong>
