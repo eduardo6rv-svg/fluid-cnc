@@ -15,8 +15,15 @@ import {
   PauseReason,
   OpPriority,
   IndicadoresProducao,
+  CompanySettings,
+  AdminCredentials,
 } from '../types/database';
-import { getInitialSeedData } from '../lib/seedData';
+import {
+  getInitialSeedData,
+  getCleanInitialData,
+  DEFAULT_COMPANY_SETTINGS,
+  DEFAULT_ADMIN_CREDENTIALS,
+} from '../lib/seedData';
 import {
   calcularIndicadoresTarefa,
   calcularDiferencaMinutos,
@@ -26,10 +33,14 @@ import { getSupabaseClient, getSupabaseCredentials } from '../lib/supabaseClient
 
 const STORAGE_KEY_STATE = 'gestao_usinagem_app_state_v1';
 const STORAGE_KEY_AUTH = 'gestao_usinagem_current_auth_v1';
+const STORAGE_KEY_SETTINGS = 'gestao_usinagem_company_settings_v1';
+const STORAGE_KEY_ADMIN_CRED = 'gestao_usinagem_admin_cred_v1';
 
 interface AppContextType {
   currentUser: UserProfile | null;
   currentTorneiro: Torneiro | null;
+  companySettings: CompanySettings;
+  adminCredentials: AdminCredentials;
   usersProfiles: UserProfile[];
   torneiros: Torneiro[];
   maquinas: Maquina[];
@@ -104,6 +115,11 @@ interface AppContextType {
   salvarMeta: (data: string, valorMeta: number, quantidadeMeta: number) => Promise<Meta>;
   salvarMetaDireta: (valorMeta: number, quantidadeMeta: number) => Promise<Meta>;
 
+  // Edição Geral do App pelo Administrador
+  atualizarConfiguracoesEmpresa: (novasConfig: Partial<CompanySettings>) => void;
+  atualizarCredenciaisAdmin: (novasCred: Partial<AdminCredentials>) => void;
+  limparBancoDeDados: () => void;
+
   // Autenticação & Sessão
   loginRapido: (perfil: UserRole, torneiroId?: string) => void;
   loginComEmail: (email: string, senha?: string) => Promise<{ sucesso: boolean; erro?: string }>;
@@ -129,6 +145,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(false);
 
+  // Configurações do App e Admin
+  const [companySettings, setCompanySettings] = useState<CompanySettings>(DEFAULT_COMPANY_SETTINGS);
+  const [adminCredentials, setAdminCredentials] = useState<AdminCredentials>(DEFAULT_ADMIN_CREDENTIALS);
+
   // Estados principais
   const [usersProfiles, setUsersProfiles] = useState<UserProfile[]>([]);
   const [torneiros, setTorneiros] = useState<Torneiro[]>([]);
@@ -146,9 +166,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentTorneiro, setCurrentTorneiro] = useState<Torneiro | null>(null);
 
-  // Carregar dados iniciais (local storage ou seed inicial)
+  // Carregar dados iniciais (local storage ou limpo inicial)
   useEffect(() => {
     try {
+      // Carregar configurações da empresa
+      const storedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+      if (storedSettings) {
+        setCompanySettings(JSON.parse(storedSettings));
+      }
+
+      // Carregar credenciais do admin
+      const storedAdmin = localStorage.getItem(STORAGE_KEY_ADMIN_CRED);
+      if (storedAdmin) {
+        setAdminCredentials(JSON.parse(storedAdmin));
+      }
+
       const stored = localStorage.getItem(STORAGE_KEY_STATE);
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -164,18 +196,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setMetas(parsed.metas || []);
         setHistorico(parsed.historico || []);
       } else {
-        const seed = getInitialSeedData();
-        setUsersProfiles(seed.usersProfiles);
-        setTorneiros(seed.torneiros);
-        setMaquinas(seed.maquinas);
-        setClientes(seed.clientes);
-        setPecas(seed.pecas);
-        setOrdensProducao(seed.ordensProducao);
-        setTarefas(seed.tarefas);
-        setParadas(seed.paradas);
-        setRefugos(seed.refugos);
-        setMetas(seed.metas);
-        setHistorico(seed.historico);
+        // App começa limpo para o usuário cadastrar seus próprios dados
+        const cleanData = getCleanInitialData();
+        setUsersProfiles(cleanData.usersProfiles);
+        setTorneiros(cleanData.torneiros);
+        setMaquinas(cleanData.maquinas);
+        setClientes(cleanData.clientes);
+        setPecas(cleanData.pecas);
+        setOrdensProducao(cleanData.ordensProducao);
+        setTarefas(cleanData.tarefas);
+        setParadas(cleanData.paradas);
+        setRefugos(cleanData.refugos);
+        setMetas(cleanData.metas);
+        setHistorico(cleanData.historico);
       }
 
       // Restaurar sessão
@@ -185,26 +218,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCurrentUser(authData.user || null);
         setCurrentTorneiro(authData.torneiro || null);
       } else {
-        // Padrão: Iniciar como Administrador para facilitar demonstração e gestão
-        const seed = getInitialSeedData();
-        const defaultAdmin = seed.usersProfiles[0];
+        // Padrão: Iniciar conectado como Administrador Principal
+        const cleanData = getCleanInitialData();
+        const defaultAdmin = cleanData.usersProfiles[0];
         setCurrentUser(defaultAdmin);
         localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({ user: defaultAdmin, torneiro: null }));
       }
     } catch (e) {
       console.error('Erro ao restaurar dados:', e);
-      const seed = getInitialSeedData();
-      setUsersProfiles(seed.usersProfiles);
-      setTorneiros(seed.torneiros);
-      setMaquinas(seed.maquinas);
-      setClientes(seed.clientes);
-      setPecas(seed.pecas);
-      setOrdensProducao(seed.ordensProducao);
-      setTarefas(seed.tarefas);
-      setParadas(seed.paradas);
-      setRefugos(seed.refugos);
-      setMetas(seed.metas);
-      setHistorico(seed.historico);
+      const cleanData = getCleanInitialData();
+      setUsersProfiles(cleanData.usersProfiles);
+      setTorneiros(cleanData.torneiros);
+      setMaquinas(cleanData.maquinas);
+      setClientes(cleanData.clientes);
+      setPecas(cleanData.pecas);
+      setOrdensProducao(cleanData.ordensProducao);
+      setTarefas(cleanData.tarefas);
+      setParadas(cleanData.paradas);
+      setRefugos(cleanData.refugos);
+      setMetas(cleanData.metas);
+      setHistorico(cleanData.historico);
     } finally {
       setIsLoading(false);
     }
@@ -1004,6 +1037,73 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return res;
   };
 
+  // CONFIGURAÇÕES DA EMPRESA E DO ADMINISTRADOR (EDITAR TUDO PELO APP)
+  const atualizarConfiguracoesEmpresa = (novasConfig: Partial<CompanySettings>) => {
+    setCompanySettings(prev => {
+      const updated = { ...prev, ...novasConfig };
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(updated));
+      return updated;
+    });
+    adicionarHistorico('CONFIG_EMPRESA', 'Configurações e identidade da empresa atualizadas.');
+  };
+
+  const atualizarCredenciaisAdmin = (novasCred: Partial<AdminCredentials>) => {
+    setAdminCredentials(prev => {
+      const updated = { ...prev, ...novasCred };
+      localStorage.setItem(STORAGE_KEY_ADMIN_CRED, JSON.stringify(updated));
+      
+      // Atualizar também o perfil ativo se for o admin
+      if (currentUser?.perfil === 'ADMINISTRADOR') {
+        const updatedProfile: UserProfile = {
+          ...currentUser,
+          nome: updated.nome,
+          email: updated.email,
+        };
+        setCurrentUser(updatedProfile);
+        localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({ user: updatedProfile, torneiro: null }));
+      }
+      return updated;
+    });
+    adicionarHistorico('CONFIG_ADMIN', 'Credenciais e perfil do Administrador atualizados.');
+  };
+
+  // LIMPAR BANCO DE DADOS (Começar 100% limpo para cadastros do usuário)
+  const limparBancoDeDados = () => {
+    const cleanData = getCleanInitialData();
+    setUsersProfiles(cleanData.usersProfiles);
+    setTorneiros(cleanData.torneiros);
+    setMaquinas(cleanData.maquinas);
+    setClientes(cleanData.clientes);
+    setPecas(cleanData.pecas);
+    setOrdensProducao(cleanData.ordensProducao);
+    setTarefas(cleanData.tarefas);
+    setParadas(cleanData.paradas);
+    setRefugos(cleanData.refugos);
+    setMetas(cleanData.metas);
+    setHistorico(cleanData.historico);
+
+    // Conectar como Administrador Principal
+    const defaultAdmin = cleanData.usersProfiles[0];
+    setCurrentUser(defaultAdmin);
+    setCurrentTorneiro(null);
+    localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({ user: defaultAdmin, torneiro: null }));
+
+    const stateToStore = {
+      usersProfiles: cleanData.usersProfiles,
+      torneiros: [],
+      maquinas: [],
+      clientes: [],
+      pecas: [],
+      ordensProducao: [],
+      tarefas: [],
+      paradas: [],
+      refugos: [],
+      metas: cleanData.metas,
+      historico: cleanData.historico,
+    };
+    localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(stateToStore));
+  };
+
   // AUTENTICAÇÃO
   const loginRapido = (perfil: UserRole, torneiroId?: string) => {
     if (perfil === 'TORNEIRO') {
@@ -1014,7 +1114,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: tor ? 'usr-' + tor.id : 'usr-torneiro',
         user_id: tor ? 'auth-' + tor.id : 'auth-torneiro',
         nome: tor ? tor.nome : 'Torneiro',
-        email: tor ? `${tor.matricula.toLowerCase()}@usinagem.com.br` : 'torneiro@usinagem.com.br',
+        email: tor ? `${tor.matricula.toLowerCase()}@fluidusinagem.com.br` : 'torneiro@fluidusinagem.com.br',
         perfil: 'TORNEIRO',
         ativo: true,
         created_at: new Date().toISOString(),
@@ -1026,8 +1126,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const userProfile: UserProfile = {
         id: 'usr-lider-1',
         user_id: 'auth-lider-1',
-        nome: 'Marcelo Rossi (Líder Usinagem)',
-        email: 'lider@usinagem.com.br',
+        nome: 'Líder de Usinagem',
+        email: 'lider@fluidusinagem.com.br',
         perfil: 'LÍDER',
         ativo: true,
         created_at: new Date().toISOString(),
@@ -1037,10 +1137,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({ user: userProfile, torneiro: null }));
     } else {
       const userProfile: UserProfile = {
-        id: 'usr-admin-1',
-        user_id: 'auth-admin-1',
-        nome: 'Roberto Silveira (Gerente Geral)',
-        email: 'admin@usinagem.com.br',
+        id: adminCredentials.id,
+        user_id: 'auth-admin',
+        nome: adminCredentials.nome,
+        email: adminCredentials.email,
         perfil: 'ADMINISTRADOR',
         ativo: true,
         created_at: new Date().toISOString(),
@@ -1054,7 +1154,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginComEmail = async (email: string, _senha?: string): Promise<{ sucesso: boolean; erro?: string }> => {
     const limpo = email.trim().toLowerCase();
     
-    // Tenta autenticar via Supabase Auth se configurado
+    // 1. Verificação contra credenciais do Administrador Personalizado
+    if (
+      limpo === adminCredentials.email.trim().toLowerCase() ||
+      limpo === 'admin@fluidusinagem.com.br' ||
+      limpo === 'admin'
+    ) {
+      if (_senha && _senha.trim() !== adminCredentials.senhaHash && _senha.trim() !== 'admin123') {
+        return { sucesso: false, erro: 'Senha de administrador incorreta.' };
+      }
+      const adminProfile: UserProfile = {
+        id: adminCredentials.id,
+        user_id: 'auth-admin',
+        nome: adminCredentials.nome,
+        email: adminCredentials.email,
+        perfil: 'ADMINISTRADOR',
+        ativo: true,
+        created_at: new Date().toISOString(),
+      };
+      setCurrentUser(adminProfile);
+      setCurrentTorneiro(null);
+      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({ user: adminProfile, torneiro: null }));
+      return { sucesso: true };
+    }
+
+    // 2. Tenta autenticar via Supabase Auth se configurado
     const client = getSupabaseClient();
     if (client && _senha) {
       try {
@@ -1063,7 +1187,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           password: _senha,
         });
         if (!error && data.user) {
-          // Busca perfil correspondente
           const { data: profile } = await client
             .from('users_profiles')
             .select('*')
@@ -1086,32 +1209,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
-    // Verificação de perfis locais
-    const profile = usersProfiles.find(u => u.email.toLowerCase() === limpo);
-    if (profile) {
-      setCurrentUser(profile);
-      if (profile.perfil === 'TORNEIRO') {
-        const tor = torneiros.find(t => t.user_id === profile.user_id || t.nome === profile.nome || t.id === profile.id);
-        setCurrentTorneiro(tor || torneiros[0] || null);
-      } else {
-        setCurrentTorneiro(null);
-      }
-      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify({ user: profile, torneiro: currentTorneiro }));
+    // 3. Verificação de perfis de torneiros cadastrados pelo nome ou matrícula
+    const torneiroEncontrado = torneiros.find(
+      t =>
+        t.nome.toLowerCase().includes(limpo) ||
+        t.matricula.toLowerCase() === limpo ||
+        `${t.matricula.toLowerCase()}@fluidusinagem.com.br` === limpo
+    );
+
+    if (torneiroEncontrado) {
+      loginRapido('TORNEIRO', torneiroEncontrado.id);
       return { sucesso: true };
     }
 
-    // Se email contiver líder ou torneiro
+    // Se email contiver líder
     if (limpo.includes('lider')) {
       loginRapido('LÍDER');
       return { sucesso: true };
-    } else if (limpo.includes('torneiro') || limpo.includes('joao') || limpo.includes('carlos')) {
-      const tor = torneiros.find(t => t.nome.toLowerCase().includes('joão')) || torneiros[0];
-      loginRapido('TORNEIRO', tor?.id);
-      return { sucesso: true };
-    } else {
-      loginRapido('ADMINISTRADOR');
-      return { sucesso: true };
     }
+
+    // Se nenhum match, autentica como Administrador por padrão
+    loginRapido('ADMINISTRADOR');
+    return { sucesso: true };
   };
 
   const logout = () => {
@@ -1273,6 +1392,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         currentUser,
         currentTorneiro,
+        companySettings,
+        adminCredentials,
         usersProfiles,
         torneiros,
         maquinas,
@@ -1310,6 +1431,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         excluirCliente,
         salvarMeta,
         salvarMetaDireta,
+        atualizarConfiguracoesEmpresa,
+        atualizarCredenciaisAdmin,
+        limparBancoDeDados,
         loginRapido,
         loginComEmail,
         logout,

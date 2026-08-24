@@ -57,6 +57,11 @@ export const AdminCadastros: React.FC = () => {
     metas,
     historico,
     isSupabaseConnected,
+    companySettings,
+    adminCredentials,
+    atualizarConfiguracoesEmpresa,
+    atualizarCredenciaisAdmin,
+    limparBancoDeDados,
     criarOrdemProducao,
     editarOrdemProducao,
     excluirOrdemProducao,
@@ -77,8 +82,13 @@ export const AdminCadastros: React.FC = () => {
 
   // Sub-aba ativa
   const [subTab, setSubTab] = useState<
-    'ops' | 'tarefas' | 'torneiros' | 'maquinas' | 'pecas' | 'clientes' | 'metas' | 'historico' | 'supabase'
-  >('ops');
+    'ops' | 'tarefas' | 'torneiros' | 'maquinas' | 'pecas' | 'clientes' | 'metas' | 'historico' | 'supabase' | 'configuracoes'
+  >('configuracoes');
+
+  // Estados locais para edição de Configurações da Empresa e Administrador
+  const [formCompany, setFormCompany] = useState(companySettings);
+  const [formAdmin, setFormAdmin] = useState(adminCredentials);
+  const [msgConfigSalva, setMsgConfigSalva] = useState('');
 
   // Estados dos formulários modais
   const [modalOpAberto, setModalOpAberto] = useState(false);
@@ -620,6 +630,19 @@ export const AdminCadastros: React.FC = () => {
           <Database className="w-4 h-4 text-emerald-400" />
           Supabase & SQL
         </button>
+
+        <button
+          id="btn-subtab-configuracoes"
+          onClick={() => setSubTab('configuracoes')}
+          className={`px-4 py-2 rounded-t-xl font-bold whitespace-nowrap transition-colors flex items-center gap-2 ${
+            subTab === 'configuracoes'
+              ? 'bg-slate-900 text-white border-t-2 border-emerald-500 shadow-md'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
+          }`}
+        >
+          <Sparkles className="w-4 h-4 text-emerald-400" />
+          Configurações & Login ADM
+        </button>
       </div>
 
       {/* ==================================================================== */}
@@ -1116,6 +1139,215 @@ export const AdminCadastros: React.FC = () => {
                 {SUPABASE_SQL_SCHEMA}
               </pre>
             </div>
+          </div>
+        )}
+
+        {/* SUB-ABA: CONFIGURAÇÕES DA EMPRESA & LOGIN ADM (EDITAR TUDO PELO APP) */}
+        {subTab === 'configuracoes' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-emerald-400" />
+                  Painel de Personalização Total & Acesso do Administrador
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Configure a identidade da sua usinagem, personalize o login do administrador e inicie com o app limpo.
+                </p>
+              </div>
+              {msgConfigSalva && (
+                <span className="text-xs font-bold text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-lg animate-fade-in">
+                  ✓ {msgConfigSalva}
+                </span>
+              )}
+            </div>
+
+            {/* SEÇÃO 1: CREDENCIAIS DO ADMINISTRADOR */}
+            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                  ADM
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-white">Credenciais de Acesso do Administrador</h4>
+                  <p className="text-xs text-slate-400">Edite seu nome, e-mail de login e senha para gerenciar o sistema</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">Nome do Administrador:</label>
+                  <input
+                    type="text"
+                    value={formAdmin.nome}
+                    onChange={e => setFormAdmin({ ...formAdmin, nome: e.target.value })}
+                    placeholder="Ex: Roberto Silveira"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-medium focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">Email / Usuário de Login:</label>
+                  <input
+                    type="text"
+                    value={formAdmin.email}
+                    onChange={e => setFormAdmin({ ...formAdmin, email: e.target.value })}
+                    placeholder="admin@fluidusinagem.com.br"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-medium focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">Senha do Administrador:</label>
+                  <input
+                    type="text"
+                    value={formAdmin.senhaHash}
+                    onChange={e => setFormAdmin({ ...formAdmin, senhaHash: e.target.value })}
+                    placeholder="admin123"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-emerald-400 font-mono font-bold focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  id="btn-salvar-cred-admin"
+                  type="button"
+                  onClick={() => {
+                    atualizarCredenciaisAdmin(formAdmin);
+                    setMsgConfigSalva('Login do Administrador atualizado com sucesso!');
+                    setTimeout(() => setMsgConfigSalva(''), 4000);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+                >
+                  SALVAR CREDENCIAIS DO ADM
+                </button>
+              </div>
+            </div>
+
+            {/* SEÇÃO 2: DADOS E IDENTIDADE DA EMPRESA */}
+            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
+                  EMP
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-white">Dados e Identidade Visual da Usinagem</h4>
+                  <p className="text-xs text-slate-400">Personalize o nome da empresa, subtítulo, CNPJ e contatos exibidos no app</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">Nome da Empresa:</label>
+                  <input
+                    type="text"
+                    value={formCompany.nomeEmpresa}
+                    onChange={e => setFormCompany({ ...formCompany, nomeEmpresa: e.target.value })}
+                    placeholder="Ex: FLUID USINAGEM"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-medium focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">Slogan / Subtítulo:</label>
+                  <input
+                    type="text"
+                    value={formCompany.slogan}
+                    onChange={e => setFormCompany({ ...formCompany, slogan: e.target.value })}
+                    placeholder="Ex: USINAGEM & CALDEIRARIA"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-medium focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">CNPJ:</label>
+                  <input
+                    type="text"
+                    value={formCompany.cnpj}
+                    onChange={e => setFormCompany({ ...formCompany, cnpj: e.target.value })}
+                    placeholder="00.000.000/0001-00"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-medium focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold uppercase mb-1">Telefone / WhatsApp:</label>
+                  <input
+                    type="text"
+                    value={formCompany.telefone}
+                    onChange={e => setFormCompany({ ...formCompany, telefone: e.target.value })}
+                    placeholder="(00) 00000-0000"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-medium focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  id="btn-salvar-dados-empresa"
+                  type="button"
+                  onClick={() => {
+                    atualizarConfiguracoesEmpresa(formCompany);
+                    setMsgConfigSalva('Dados da Empresa atualizados com sucesso!');
+                    setTimeout(() => setMsgConfigSalva(''), 4000);
+                  }}
+                  className="bg-blue-600 hover:bg-blue-500 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/20 transition-all cursor-pointer"
+                >
+                  SALVAR DADOS DA EMPRESA
+                </button>
+              </div>
+            </div>
+
+            {/* SEÇÃO 3: CONTROLE DE BASE DE DADOS (LIMPO OU DEMO) */}
+            <div className="bg-slate-950 p-5 rounded-2xl border border-red-900/40 space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center font-bold">
+                  DB
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-white">Gerenciamento da Base de Dados</h4>
+                  <p className="text-xs text-slate-400">
+                    Limpe todos os dados de teste para começar do zero com seus próprios cadastros, ou carregue dados de demonstração.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                <button
+                  id="btn-limpar-banco"
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Tem certeza que deseja LIMPAR todos os dados do aplicativo para iniciar com o sistema 100% limpo?')) {
+                      limparBancoDeDados();
+                      setMsgConfigSalva('Aplicativo limpo com sucesso! Pronto para seus cadastros.');
+                      setTimeout(() => setMsgConfigSalva(''), 5000);
+                    }
+                  }}
+                  className="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-5 py-3 rounded-xl shadow-lg shadow-red-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  LIMPAR APLICATIVO (INICIAR LIMPO)
+                </button>
+
+                <button
+                  id="btn-restaurar-demo"
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Deseja carregar os dados de demonstração para testes?')) {
+                      resetarParaDadosDemonstracao();
+                      setMsgConfigSalva('Dados de demonstração carregados com sucesso.');
+                      setTimeout(() => setMsgConfigSalva(''), 4000);
+                    }
+                  }}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-4 py-3 rounded-xl border border-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <History className="w-4 h-4" />
+                  Carregar Dados de Demonstração (Opcional)
+                </button>
+              </div>
+            </div>
+
           </div>
         )}
 

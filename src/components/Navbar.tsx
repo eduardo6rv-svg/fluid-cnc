@@ -35,6 +35,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     logout,
     isSupabaseConnected,
     resetarParaDadosDemonstracao,
+    companySettings,
+    adminCredentials,
   } = useApp();
 
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
@@ -82,11 +84,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold tracking-tight text-white text-base sm:text-lg">
-                  GESTÃO À VISTA
+                <span className="font-extrabold tracking-tight text-white text-base sm:text-lg uppercase">
+                  {companySettings.nomeEmpresa || 'GESTÃO À VISTA'}
                 </span>
                 <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 hidden sm:inline-block">
-                  USINAGEM
+                  {companySettings.slogan || 'USINAGEM'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-medium hidden md:block">

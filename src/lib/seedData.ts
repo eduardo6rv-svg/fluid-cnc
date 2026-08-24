@@ -536,3 +536,77 @@ export function getInitialSeedData() {
     historico,
   };
 }
+
+export function getCleanInitialData() {
+  const hoje = new Date();
+  const hojeStr = hoje.toISOString().split('T')[0];
+
+  const adminProfile: UserProfile = {
+    id: 'usr-admin-principal',
+    user_id: 'auth-admin-principal',
+    nome: 'Administrador (Diretoria)',
+    email: 'admin@fluidusinagem.com.br',
+    perfil: 'ADMINISTRADOR',
+    ativo: true,
+    created_at: hoje.toISOString(),
+  };
+
+  return {
+    usersProfiles: [adminProfile],
+    torneiros: [],
+    maquinas: [],
+    clientes: [],
+    pecas: [],
+    ordensProducao: [],
+    tarefas: [],
+    paradas: [],
+    refugos: [],
+    metas: [
+      {
+        id: 'meta-padrao-1',
+        data: hojeStr,
+        valor_meta: 3500.0,
+        quantidade_meta: 150,
+        created_at: hoje.toISOString(),
+      },
+    ],
+    historico: [
+      {
+        id: 'hist-init',
+        usuario_id: 'usr-admin-principal',
+        acao: 'SISTEMA_INICIALIZADO',
+        data_hora: hoje.toISOString(),
+        detalhes: 'Sistema FLUID Usinagem inicializado em modo limpo para novos cadastros.',
+        created_at: hoje.toISOString(),
+        usuario_nome: 'Administrador',
+      },
+    ],
+  };
+}
+
+export const DEFAULT_COMPANY_SETTINGS: {
+  nomeEmpresa: string;
+  slogan: string;
+  metaDiariaPadraoValor: number;
+  metaDiariaPadraoPecas: number;
+  logoTexto: string;
+  telefoneContato: string;
+  emailContato: string;
+} = {
+  nomeEmpresa: 'FLUID Usinagem',
+  slogan: 'Gestão à Vista & Chão de Fábrica Inteligente',
+  metaDiariaPadraoValor: 3500.0,
+  metaDiariaPadraoPecas: 150,
+  logoTexto: 'FLUID',
+  telefoneContato: '',
+  emailContato: 'admin@fluidusinagem.com.br',
+};
+
+export const DEFAULT_ADMIN_CREDENTIALS = {
+  id: 'admin-master',
+  nome: 'Administrador (Diretoria)',
+  email: 'admin@fluidusinagem.com.br',
+  senhaHash: 'admin123', // Senha padrão inicial de fácil alteração pelo app
+  cargo: 'Diretor Geral / PCP',
+  telefone: '',
+};

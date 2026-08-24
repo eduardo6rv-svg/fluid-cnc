@@ -184,3 +184,22 @@ export interface IndicadoresProducao {
   eficienciaGeralMedia: number;
   valorPorHoraGeral: number;
 }
+
+export interface CompanySettings {
+  nomeEmpresa: string;
+  slogan: string;
+  metaDiariaPadraoValor: number;
+  metaDiariaPadraoPecas: number;
+  logoTexto: string;
+  telefoneContato?: string;
+  emailContato?: string;
+}
+
+export interface AdminCredentials {
+  id: string;
+  nome: string;
+  email: string;
+  senhaHash: string; // Para validação de login
+  cargo: string;
+  telefone?: string;
+}
