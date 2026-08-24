@@ -42,6 +42,7 @@ import {
 } from '../lib/calculations';
 import { SUPABASE_SQL_SCHEMA } from '../lib/sqlSchema';
 import { saveSupabaseCredentials, getSupabaseCredentials } from '../lib/supabaseClient';
+import { AdminAiCopilot } from './AdminAiCopilot';
 
 export const AdminCadastros: React.FC = () => {
   const {
@@ -82,8 +83,8 @@ export const AdminCadastros: React.FC = () => {
 
   // Sub-aba ativa
   const [subTab, setSubTab] = useState<
-    'ops' | 'tarefas' | 'torneiros' | 'maquinas' | 'pecas' | 'clientes' | 'metas' | 'historico' | 'supabase' | 'configuracoes'
-  >('configuracoes');
+    'copilot' | 'ops' | 'tarefas' | 'torneiros' | 'maquinas' | 'pecas' | 'clientes' | 'metas' | 'historico' | 'supabase' | 'configuracoes'
+  >('copilot');
 
   // Estados locais para edição de Configurações da Empresa e Administrador
   const [formCompany, setFormCompany] = useState(companySettings);
@@ -524,6 +525,22 @@ export const AdminCadastros: React.FC = () => {
       {/* NAVEGAÇÃO SECUNDÁRIA (SUB-ABAS) */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-slate-800 text-xs">
         <button
+          id="btn-subtab-copilot"
+          onClick={() => setSubTab('copilot')}
+          className={`px-4 py-2.5 rounded-t-xl font-black whitespace-nowrap transition-all flex items-center gap-2 ${
+            subTab === 'copilot'
+              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-slate-950 shadow-lg shadow-emerald-500/20 scale-105 z-10'
+              : 'bg-slate-950/80 text-emerald-400 border border-emerald-500/30 hover:bg-slate-800 hover:text-white'
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>COPILOT IA (GEMINI)</span>
+          <span className="text-[10px] bg-slate-950/50 text-emerald-300 px-1.5 py-0.2 rounded-full font-bold">
+            ADM
+          </span>
+        </button>
+
+        <button
           onClick={() => setSubTab('ops')}
           className={`px-4 py-2 rounded-t-xl font-bold whitespace-nowrap transition-colors flex items-center gap-2 ${
             subTab === 'ops'
@@ -650,6 +667,13 @@ export const AdminCadastros: React.FC = () => {
       {/* ==================================================================== */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
         
+        {/* SUB-ABA: COPILOT IA (GEMINI 3.7 FLASH) */}
+        {subTab === 'copilot' && (
+          <div className="space-y-4">
+            <AdminAiCopilot />
+          </div>
+        )}
+
         {/* SUB-ABA: ORDENS DE PRODUÇÃO */}
         {subTab === 'ops' && (
           <div className="space-y-4">

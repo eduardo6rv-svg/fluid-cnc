@@ -151,6 +151,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
+            {currentUser?.perfil === 'ADMINISTRADOR' && (
+              <button
+                id="btn-nav-copilot"
+                onClick={() => setCurrentTab('gestao')}
+                className="px-3 py-1.5 rounded-md text-xs font-black transition-all flex items-center gap-1.5 bg-gradient-to-r from-emerald-600/30 to-teal-600/30 hover:from-emerald-600 hover:to-teal-600 text-emerald-300 hover:text-slate-950 border border-emerald-500/40 hover:border-emerald-400 shadow-sm cursor-pointer"
+                title="Abrir Copilot de Inteligência Artificial para Gestão & Usinagem"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:text-slate-950" />
+                <span>Copilot IA</span>
+              </button>
+            )}
+
             <button
               id="btn-nav-relatorios"
               onClick={() => setCurrentTab('relatorios')}
